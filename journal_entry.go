@@ -12,15 +12,31 @@ const (
 	PostingTypeCredit = "Credit"
 )
 
+// Type values for a JournalEntryEntity.
+const (
+	EntityTypeCustomer = "Customer"
+	EntityTypeVendor   = "Vendor"
+	EntityTypeEmployee = "Employee"
+)
+
+// JournalEntryEntity names the customer, vendor or employee a journal entry
+// line is for. QuickBooks requires it on a line that posts to an Accounts
+// Receivable account (a Customer) or an Accounts Payable account (a Vendor).
+// On the wire it is {"Type": "Customer", "EntityRef": {"value": "58"}}.
+type JournalEntryEntity struct {
+	Type      string        `json:",omitempty"` // "Customer" | "Vendor" | "Employee"
+	EntityRef ReferenceType `json:",omitempty"`
+}
+
 // JournalEntryLineDetail holds the account, posting type, and optional class
 // for a single line of a JournalEntry.
 type JournalEntryLineDetail struct {
-	PostingType   string         `json:",omitempty"` // "Debit" | "Credit"
-	AccountRef    ReferenceType  `json:",omitempty"` // Value = QBO account Id
-	ClassRef      ReferenceType  `json:",omitempty"`
-	DepartmentRef ReferenceType  `json:",omitempty"`
-	Entity        *ReferenceType `json:",omitempty"`
-	TaxCodeRef    ReferenceType  `json:",omitempty"`
+	PostingType   string              `json:",omitempty"` // "Debit" | "Credit"
+	AccountRef    ReferenceType       `json:",omitempty"` // Value = QBO account Id
+	ClassRef      ReferenceType       `json:",omitempty"`
+	DepartmentRef ReferenceType       `json:",omitempty"`
+	Entity        *JournalEntryEntity `json:",omitempty"`
+	TaxCodeRef    ReferenceType       `json:",omitempty"`
 }
 
 // JournalEntryLine is a single debit or credit line of a JournalEntry.

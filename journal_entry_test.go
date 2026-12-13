@@ -100,3 +100,32 @@ func TestJournalEntryMarshalRoundTrip(t *testing.T) {
 	assert.Equal(t, PostingTypeCredit, creditDetail["PostingType"])
 	assert.Equal(t, "93", creditDetail["AccountRef"].(map[string]interface{})["value"])
 }
+
+// TestJournalEntryEntity covers the customer on a receivable line: QuickBooks
+// sends and expects {"Type": ..., "EntityRef": {...}}, not a bare reference.
+func TestJournalEntryEntity(t *testing.T) {
+	const wire = `{"Id":"4","Amount":500.00,"DetailType":"JournalEntryLineDetail","JournalEntryLineDetail":{"PostingType":"Credit","Entity":{"Type":"Customer","EntityRef":{"value":"58","name":"Acme:Platform"}},"AccountRef":{"value":"84","name":"Accounts Receivable (A/R)"}}}`
+	var line JournalEntryLine
+	require.NoError(t, json.Unmarshal([]byte(wire), &line))
+	require.NotNil(t, line.JournalEntryLineDetail.Entity)
+	assert.Equal(t, EntityTypeCustomer, line.JournalEntryLineDetail.Entity.Type)
+	assert.Equal(t, "58", line.JournalEntryLineDetail.Entity.EntityRef.Value)
+	assert.Equal(t, "Acme:Platform", line.JournalEntryLineDetail.Entity.EntityRef.Name)
+
+	out, err := json.Marshal(JournalEntryLine{
+		Amount:     json.Number("500.00"),
+		DetailType: "JournalEntryLineDetail",
+		JournalEntryLineDetail: JournalEntryLineDetail{
+			PostingType: PostingTypeCredit,
+			AccountRef:  ReferenceType{Value: "84"},
+			Entity:      &JournalEntryEntity{Type: EntityTypeCustomer, EntityRef: ReferenceType{Value: "58"}},
+		},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, string(out), `"Entity":{"Type":"Customer","EntityRef":{"value":"58"}}`)
+
+	// A line without an entity sends none.
+	out, err = json.Marshal(JournalEntryLineDetail{PostingType: PostingTypeDebit, AccountRef: ReferenceType{Value: "92"}})
+	require.NoError(t, err)
+	assert.NotContains(t, string(out), "Entity")
+}
